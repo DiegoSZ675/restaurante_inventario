@@ -64,22 +64,47 @@ function setFlash(string $tipo, string $texto): void {
 }
 
 function renderFlashes(): void {
+    $alertas = [];
     if (!empty($_SESSION['flash_success'])) {
-        echo '<div class="alert alert-success alert-dismissible fade show" role="alert">'
-           . e($_SESSION['flash_success'])
-           . '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+        $alertas[] = [
+            'icon'  => 'success',
+            'title' => 'Operación completada',
+            'text'  => $_SESSION['flash_success'],
+        ];
         unset($_SESSION['flash_success']);
     }
     if (!empty($_SESSION['flash_warning'])) {
-        echo '<div class="alert alert-warning alert-dismissible fade show" role="alert">'
-           . e($_SESSION['flash_warning'])
-           . '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+        $alertas[] = [
+            'icon'  => 'warning',
+            'title' => 'Aviso del sistema',
+            'text'  => $_SESSION['flash_warning'],
+        ];
         unset($_SESSION['flash_warning']);
     }
     if (!empty($_SESSION['flash_error'])) {
-        echo '<div class="alert alert-danger alert-dismissible fade show" role="alert">'
-           . e($_SESSION['flash_error'])
-           . '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+        $alertas[] = [
+            'icon'  => 'error',
+            'title' => 'No se pudo completar',
+            'text'  => $_SESSION['flash_error'],
+        ];
         unset($_SESSION['flash_error']);
+    }
+
+    if (!empty($alertas)) {
+        $json = json_encode($alertas, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        echo "<script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            const colaAlertas = {$json};
+            for (const item of colaAlertas) {
+                await Swal.fire({
+                    icon: item.icon,
+                    title: item.title,
+                    text: item.text,
+                    confirmButtonColor: '#2563eb',
+                    confirmButtonText: 'Aceptar'
+                });
+            }
+        });
+        </script>";
     }
 }
