@@ -12,6 +12,7 @@ $paginaActual = basename($_SERVER['PHP_SELF']);
     <title><?= e($tituloPagina ?? 'Módulo de Inventario y Proveedores') ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         html, body {
             background-color: #f4f6f9;
