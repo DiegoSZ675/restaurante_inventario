@@ -1,5 +1,5 @@
 <?php
-// views/act01_inventario/catalogo.php - Vista MK-02 (RF-02, RF-03, RF-04, RF-08, RF-09)
+// views/act01_inventario/catalogo.php - Vista MK-02 (Modales corregidos fuera de <tbody>)
 declare(strict_types=1);
 require_once __DIR__ . '/../../includes/auth.php';
 $usuario = requerirRol(['ACT-01']);
@@ -9,13 +9,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = $_POST['accion'] ?? '';
 
     try {
-        if ($accion === 'registrar') { // CU-A1-02
-            $nombre    = trim($_POST['nombre'] ?? '');
-            $categoria = trim($_POST['categoria'] ?? '');
-            $unidad    = trim($_POST['unidad_medida'] ?? '');
+        if ($accion === 'registrar') {
+            $nombre     = trim($_POST['nombre'] ?? '');
+            $categoria  = trim($_POST['categoria'] ?? '');
+            $unidad     = trim($_POST['unidad_medida'] ?? '');
             $existencia = $_POST['existencia_actual'] ?? '';
-            $tope      = $_POST['tope_minimo'] ?? '';
-            $costo     = $_POST['costo_unitario'] ?? '';
+            $tope       = $_POST['tope_minimo'] ?? '';
+            $costo      = $_POST['costo_unitario'] ?? '';
 
             if ($nombre === '' || $categoria === '' || $unidad === '' || !is_numeric($existencia) || !is_numeric($tope) || !is_numeric($costo) || (float)$existencia < 0 || (float)$tope < 0 || (float)$costo <= 0) {
                 setFlash('error', ERRORES['ERR-04']);
@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ((int)$chk->fetchColumn() > 0) {
                     setFlash('error', ERRORES['ERR-03']);
                 } else {
-                    $baja = ((float)$existencia <= (float)$tope) ? 1 : 0; // RN-02
+                    $baja = ((float)$existencia <= (float)$tope) ? 1 : 0;
                     $pdo->beginTransaction();
                     $stmt = $pdo->prepare(
                         "INSERT INTO ingredientes (nombre, categoria, unidad_medida, existencia_actual, tope_minimo, costo_unitario, activo, baja_existencia)
@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($baja === 1) setFlash('warning', MENSAJES['MSG-07']);
                 }
             }
-        } elseif ($accion === 'modificar') { // CU-A1-03 y CU-A1-08
+        } elseif ($accion === 'modificar') {
             $id        = (int)($_POST['id_ingrediente'] ?? 0);
             $nombre    = trim($_POST['nombre'] ?? '');
             $categoria = trim($_POST['categoria'] ?? '');
@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $cur->execute([':id' => $id]);
                 $row = $cur->fetch();
                 if ($row) {
-                    $baja = ((float)$row['existencia_actual'] <= (float)$tope) ? 1 : 0; // RN-02
+                    $baja = ((float)$row['existencia_actual'] <= (float)$tope) ? 1 : 0;
                     $upd = $pdo->prepare(
                         "UPDATE ingredientes SET nombre = :n, categoria = :c, unidad_medida = :u, tope_minimo = :t, activo = :a, baja_existencia = :b
                          WHERE id_ingrediente = :id"
@@ -79,7 +79,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-// CU-A1-04 y CU-A1-09: Consulta con filtros
 $buscar    = trim($_GET['buscar'] ?? '');
 $categoria = trim($_GET['categoria'] ?? '');
 $soloBaja  = isset($_GET['solo_baja']) && $_GET['solo_baja'] === '1';
@@ -110,7 +109,7 @@ require_once __DIR__ . '/../../includes/layout_top.php';
 ?>
 
 <?php if ($totalBaja > 0): ?>
-<div class="alert alert-danger d-flex justify-content-between align-items-center">
+<div class="alert alert-danger d-flex justify-content-between align-items-center shadow-sm">
     <div><i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Alerta (RN-02):</strong> <?= $totalBaja ?> ingrediente(s) en baja existencia (Existencia &le; Tope Mínimo).</div>
     <div>
         <a href="catalogo.php?solo_baja=1" class="btn btn-sm btn-outline-danger me-1">Ver solo baja existencia</a>
@@ -181,99 +180,101 @@ require_once __DIR__ . '/../../includes/layout_top.php';
                         <?php endif; ?>
                     </td>
                     <td>
-                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditar<?= $ing['id_ingrediente'] ?>">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditar<?= $ing['id_ingrediente'] ?>">
                             <i class="bi bi-pencil"></i> Editar / Tope
                         </button>
                     </td>
                 </tr>
-
-                <!-- Modal Editar / Tope Mínimo (CU-A1-03 y CU-A1-08) -->
-                <div class="modal fade" id="modalEditar<?= $ing['id_ingrediente'] ?>" tabindex="-1">
-                    <div class="modal-dialog">
-                        <form method="POST" class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">Editar Ingrediente / Tope Mínimo</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <input type="hidden" name="accion" value="modificar">
-                                <input type="hidden" name="id_ingrediente" value="<?= $ing['id_ingrediente'] ?>">
-                                <div class="mb-2">
-                                    <label class="form-label">Nombre</label>
-                                    <input type="text" name="nombre" class="form-control" value="<?= e($ing['nombre']) ?>" required>
-                                </div>
-                                <div class="mb-2">
-                                    <label class="form-label">Categoría</label>
-                                    <input type="text" name="categoria" class="form-control" value="<?= e($ing['categoria']) ?>" required>
-                                </div>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-6">
-                                        <label class="form-label">Unidad de medida</label>
-                                        <input type="text" name="unidad_medida" class="form-control" value="<?= e($ing['unidad_medida']) ?>" required>
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label">Tope Mínimo (CU-A1-08)</label>
-                                        <input type="number" step="0.001" min="0" name="tope_minimo" class="form-control" value="<?= e((string)$ing['tope_minimo']) ?>" required>
-                                    </div>
-                                </div>
-                                <div class="form-check mt-2">
-                                    <input class="form-check-input" type="checkbox" name="activo" id="act<?= $ing['id_ingrediente'] ?>" <?= $ing['activo'] ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="act<?= $ing['id_ingrediente'] ?>">Ingrediente activo en catálogo</label>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
             <?php endforeach; ?>
             </tbody>
         </table>
     </div>
 </div>
 
+<!-- Modales de Edición fuera de la tabla para conservar el fondo blanco y la jerarquía Bootstrap -->
+<?php foreach ($ingredientes as $ing): ?>
+<div class="modal fade" id="modalEditar<?= $ing['id_ingrediente'] ?>" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" class="modal-content shadow border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2 text-primary"></i>Editar Ingrediente / Tope Mínimo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="accion" value="modificar">
+                <input type="hidden" name="id_ingrediente" value="<?= $ing['id_ingrediente'] ?>">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nombre</label>
+                    <input type="text" name="nombre" class="form-control" value="<?= e($ing['nombre']) ?>" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Categoría</label>
+                    <input type="text" name="categoria" class="form-control" value="<?= e($ing['categoria']) ?>" required>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Unidad de medida</label>
+                        <input type="text" name="unidad_medida" class="form-control" value="<?= e($ing['unidad_medida']) ?>" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Tope Mínimo (CU-A1-08)</label>
+                        <input type="number" step="0.001" min="0" name="tope_minimo" class="form-control" value="<?= e((string)$ing['tope_minimo']) ?>" required>
+                    </div>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="activo" id="act<?= $ing['id_ingrediente'] ?>" <?= $ing['activo'] ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="act<?= $ing['id_ingrediente'] ?>">Ingrediente activo en catálogo</label>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endforeach; ?>
+
 <!-- Modal Registrar Ingrediente (CU-A1-02) -->
-<div class="modal fade" id="modalRegistrar" tabindex="-1">
-    <div class="modal-dialog">
-        <form method="POST" class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Registrar Nuevo Ingrediente (CU-A1-02)</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<div class="modal fade" id="modalRegistrar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" class="modal-content shadow border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2 text-primary"></i>Registrar Nuevo Ingrediente (CU-A1-02)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" name="accion" value="registrar">
-                <div class="mb-2">
-                    <label class="form-label">Nombre del ingrediente *</label>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nombre del ingrediente *</label>
                     <input type="text" name="nombre" class="form-control" required>
                 </div>
-                <div class="row g-2 mb-2">
+                <div class="row g-2 mb-3">
                     <div class="col-6">
-                        <label class="form-label">Categoría *</label>
+                        <label class="form-label fw-semibold">Categoría *</label>
                         <input type="text" name="categoria" class="form-control" placeholder="Ej. Verduras" required>
                     </div>
                     <div class="col-6">
-                        <label class="form-label">Unidad de medida *</label>
+                        <label class="form-label fw-semibold">Unidad de medida *</label>
                         <input type="text" name="unidad_medida" class="form-control" placeholder="kg, L, pz" required>
                     </div>
                 </div>
                 <div class="row g-2">
                     <div class="col-4">
-                        <label class="form-label">Existencia inicial *</label>
+                        <label class="form-label fw-semibold">Existencia inicial *</label>
                         <input type="number" step="0.001" min="0" name="existencia_actual" class="form-control" value="0" required>
                     </div>
                     <div class="col-4">
-                        <label class="form-label">Tope mínimo *</label>
+                        <label class="form-label fw-semibold">Tope mínimo *</label>
                         <input type="number" step="0.001" min="0" name="tope_minimo" class="form-control" required>
                     </div>
                     <div class="col-4">
-                        <label class="form-label">Costo unitario ($) *</label>
+                        <label class="form-label fw-semibold">Costo unitario ($) *</label>
                         <input type="number" step="0.01" min="0.01" name="costo_unitario" class="form-control" required>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn btn-primary">Guardar Ingrediente</button>
             </div>
