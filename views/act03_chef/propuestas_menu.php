@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
             $stmt = $pdo->prepare(
                 "INSERT INTO propuestas_menu (id_usuario_chef, id_menu, tiempo_comida, platillo_propuesto, justificacion_disponibilidad, estado)
-                 VALUES (:chef, :menu, :tiempo, :platillo, :just, 'PENDIENTE')"
+                VALUES (:chef, :menu, :tiempo, :platillo, :just, 'PENDIENTE')"
             );
             $stmt->execute([
                 ':chef'     => $usuario['id_usuario'],
@@ -150,8 +150,8 @@ require_once __DIR__ . '/../../includes/layout_top.php';
                         <input type="text" name="platillo_propuesto" class="form-control" placeholder="Ej. Sustituir Salmón a la Plancha por Pechuga a las Finas Hierbas" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Justificación por disponibilidad de ingredientes *</label>
-                        <textarea name="justificacion_disponibilidad" class="form-control" rows="3" placeholder="Detalle qué ingredientes están bajos o disponibles para respaldar el cambio..." required></textarea>
+                        <label class="form-label fw-semibold">Justificación de la propuesta al menú *</label>
+                        <textarea name="justificacion_disponibilidad" class="form-control" rows="3" placeholder="Explicar la propuesta..." required></textarea>
                     </div>
                     <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Enviar Propuesta al Supervisor</button>
                 </form>

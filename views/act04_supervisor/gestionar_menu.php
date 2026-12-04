@@ -73,7 +73,8 @@ $propuestas = $pdo->query(
     "SELECT p.*, u.nombre AS chef
      FROM propuestas_menu p
      INNER JOIN usuarios u ON p.id_usuario_chef = u.id_usuario
-     ORDER BY FIELD(p.estado,'PENDIENTE','AUTORIZADA','RECHAZADA'), p.fecha_propuesta DESC"
+     ORDER BY p.fecha_propuesta DESC, p.id_propuesta DESC
+     LIMIT 10"
 )->fetchAll();
 
 $menus = $pdo->query("SELECT * FROM menus ORDER BY FIELD(tiempo_comida,'DESAYUNO','COMIDA','CENA'), nombre_platillo")->fetchAll();
@@ -143,7 +144,7 @@ require_once __DIR__ . '/../../includes/layout_top.php';
 
 <!-- Sección 1: Propuestas del Chef pendientes de autorización (RN-05) -->
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-white fw-bold">Propuestas de Ajuste al Menú Enviadas por Cocina (RN-05)</div>
+    <div class="card-header bg-white fw-bold">Propuestas de Ajuste al Menú Enviadas por Cocina — 10 más recientes (RN-05)</div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -152,12 +153,15 @@ require_once __DIR__ . '/../../includes/layout_top.php';
                     <th>Chef</th>
                     <th>Tiempo</th>
                     <th>Propuesta</th>
-                    <th>Justificación por Inventario</th>
+                    <th>Justificación</th>
                     <th>Estado</th>
                     <th>Resolución</th>
                 </tr>
             </thead>
             <tbody>
+            <?php if (empty($propuestas)): ?>
+                <tr><td colspan="7" class="text-center text-muted py-3">No hay propuestas de menú.</td></tr>
+            <?php endif; ?>
             <?php foreach ($propuestas as $pr): ?>
                 <tr>
                     <td><?= date('d/m/Y H:i', strtotime($pr['fecha_propuesta'])) ?></td>
