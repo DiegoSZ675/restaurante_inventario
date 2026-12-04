@@ -2,10 +2,10 @@
 // config/conexion.php - Conexión PDO a MySQL 8.0 (RT-03, RT-04, RNF-07)
 declare(strict_types=1);
 
-define('DB_HOST', '127.0.0.1');
-define('DB_NAME', 'restaurante_inventario');
-define('DB_USER', 'root');
-define('DB_PASS', ''); // En Laragon/XAMPP por defecto es vacío
+define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+define('DB_NAME', getenv('DB_NAME') ?: 'restaurante_inventario');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
 
 function getPDO(): PDO {
     static $pdo = null;

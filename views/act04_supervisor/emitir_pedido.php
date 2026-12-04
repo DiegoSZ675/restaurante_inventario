@@ -24,15 +24,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $idSolicitud = !empty($_POST['id_solicitud']) ? (int)$_POST['id_solicitud'] : null;
             $idsIng      = $_POST['id_ingrediente'] ?? [];
             $cants       = $_POST['cantidad_solicitada'] ?? [];
-            $costos      = $_POST['costo_unitario_pactado'] ?? [];
 
             $items = [];
-            for ($i = 0; $i < count($idsIng); $i++) {
-                $idI = (int)($idsIng[$i] ?? 0);
-                $ca  = $cants[$i] ?? '';
-                $co  = $costos[$i] ?? '';
-                if ($idI > 0 && is_numeric($ca) && (float)$ca > 0 && is_numeric($co) && (float)$co > 0) {
-                    $items[] = ['id_ingrediente' => $idI, 'cantidad' => (float)$ca, 'costo' => (float)$co];
+            if (is_array($idsIng) && is_array($cants) && count($idsIng) === count($cants)) {
+                foreach ($idsIng as $i => $id) {
+                    $idI = (int)$id;
+                    $ca  = $cants[$i] ?? '';
+                    if ($idI > 0 && is_numeric($ca) && (float)$ca > 0) {
+                        $items[] = ['id_ingrediente' => $idI, 'cantidad' => (float)$ca];
+                    }
                 }
             }
 
@@ -51,12 +51,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     "INSERT INTO detalle_pedido_proveedor (id_pedido, id_ingrediente, cantidad_solicitada, costo_unitario_pactado)
                      VALUES (:ped, :ing, :cant, :costo)"
                 );
+                $stCosto = $pdo->prepare("SELECT costo_unitario FROM ingredientes WHERE id_ingrediente = :ing AND activo = 1");
                 foreach ($items as $it) {
+                    $stCosto->execute([':ing' => $it['id_ingrediente']]);
+                    $costo = $stCosto->fetchColumn();
+                    if ($costo === false) {
+                        throw new RuntimeException('El ingrediente seleccionado no está disponible.');
+                    }
                     $insDet->execute([
                         ':ped'   => $idPedido,
                         ':ing'   => $it['id_ingrediente'],
                         ':cant'  => $it['cantidad'],
-                        ':costo' => $it['costo'],
+                        ':costo' => $costo,
                     ]);
                 }
 
@@ -83,7 +89,7 @@ $idSolCargar = (int)($_GET['atender_solicitud'] ?? 0);
 $itemsPrecargados = [];
 if ($idSolCargar > 0) {
     $stPre = $pdo->prepare(
-        "SELECT d.id_ingrediente, d.cantidad_sugerida, i.costo_unitario
+        "SELECT d.id_ingrediente, d.cantidad_sugerida
          FROM detalle_solicitud_compra d
          INNER JOIN ingredientes i ON d.id_ingrediente = i.id_ingrediente
          WHERE d.id_solicitud = :sol"
@@ -167,6 +173,7 @@ require_once __DIR__ . '/../../includes/layout_top.php';
         <?php endif; ?>
     </div>
     <div class="card-body">
+        <p class="text-muted small">El costo de referencia se toma del catálogo. El costo vigente se confirma al recibir la mercancía.</p>
         <form method="POST">
             <input type="hidden" name="accion" value="emitir_pedido">
             <?php if ($idSolCargar > 0): ?>
@@ -189,20 +196,17 @@ require_once __DIR__ . '/../../includes/layout_top.php';
                 <?php if (!empty($itemsPrecargados)): ?>
                     <?php foreach ($itemsPrecargados as $ip): ?>
                     <div class="row g-2 mb-2 align-items-center">
-                        <div class="col-md-5">
+                        <div class="col-md-7">
                             <select name="id_ingrediente[]" class="form-select" required>
                                 <?php foreach ($ingredientes as $ing): ?>
                                     <option value="<?= $ing['id_ingrediente'] ?>" <?= (int)$ing['id_ingrediente'] === (int)$ip['id_ingrediente'] ? 'selected' : '' ?>>
-                                        <?= e($ing['nombre']) ?> (<?= e($ing['unidad_medida']) ?>)
+                                        <?= e($ing['nombre']) ?> (<?= e($ing['unidad_medida']) ?> — Ref: $<?= number_format((float)$ing['costo_unitario'], 2) ?>)
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <input type="number" step="0.001" min="0.001" name="cantidad_solicitada[]" class="form-control" value="<?= (float)$ip['cantidad_sugerida'] ?>" placeholder="Cantidad" required>
-                        </div>
-                        <div class="col-md-3">
-                            <input type="number" step="0.01" min="0.01" name="costo_unitario_pactado[]" class="form-control" value="<?= (float)$ip['costo_unitario'] ?>" placeholder="Costo pactado ($)" required>
                         </div>
                         <div class="col-md-1">
                             <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.row').remove()">&times;</button>
@@ -211,7 +215,7 @@ require_once __DIR__ . '/../../includes/layout_top.php';
                     <?php endforeach; ?>
                 <?php else: ?>
                     <div class="row g-2 mb-2 align-items-center">
-                        <div class="col-md-5">
+                        <div class="col-md-7">
                             <select name="id_ingrediente[]" class="form-select" required>
                                 <option value="">Seleccione ingrediente...</option>
                                 <?php foreach ($ingredientes as $ing): ?>
@@ -219,11 +223,8 @@ require_once __DIR__ . '/../../includes/layout_top.php';
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <input type="number" step="0.001" min="0.001" name="cantidad_solicitada[]" class="form-control" placeholder="Cantidad requerida" required>
-                        </div>
-                        <div class="col-md-3">
-                            <input type="number" step="0.01" min="0.01" name="costo_unitario_pactado[]" class="form-control" placeholder="Costo unitario ($)" required>
                         </div>
                         <div class="col-md-1"></div>
                     </div>
@@ -275,7 +276,7 @@ function agregarLineaPedido() {
     const row = document.createElement('div');
     row.className = 'row g-2 mb-2 align-items-center';
     row.innerHTML = `
-        <div class="col-md-5">
+        <div class="col-md-7">
             <select name="id_ingrediente[]" class="form-select" required>
                 <option value="">Seleccione ingrediente...</option>
                 <?php foreach ($ingredientes as $ing): ?>
@@ -283,11 +284,8 @@ function agregarLineaPedido() {
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-4">
             <input type="number" step="0.001" min="0.001" name="cantidad_solicitada[]" class="form-control" placeholder="Cantidad requerida" required>
-        </div>
-        <div class="col-md-3">
-            <input type="number" step="0.01" min="0.01" name="costo_unitario_pactado[]" class="form-control" placeholder="Costo unitario ($)" required>
         </div>
         <div class="col-md-1">
             <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.row').remove()">&times;</button>

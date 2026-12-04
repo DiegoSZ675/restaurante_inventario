@@ -77,6 +77,12 @@ $propuestas = $pdo->query(
 )->fetchAll();
 
 $menus = $pdo->query("SELECT * FROM menus ORDER BY FIELD(tiempo_comida,'DESAYUNO','COMIDA','CENA'), nombre_platillo")->fetchAll();
+$ingredientes = $pdo->query(
+    "SELECT nombre, categoria, existencia_actual, unidad_medida, tope_minimo
+     FROM ingredientes
+     WHERE activo = 1
+     ORDER BY nombre"
+)->fetchAll();
 $ingredientesBajos = $pdo->query("SELECT * FROM ingredientes WHERE activo = 1 AND existencia_actual <= tope_minimo ORDER BY nombre")->fetchAll();
 
 $tituloPagina = 'MK-07 | Disponibilidad de Ingredientes y Autorización de Menú (Supervisor)';
@@ -92,6 +98,48 @@ require_once __DIR__ . '/../../includes/layout_top.php';
     ?>
 </div>
 <?php endif; ?>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">Existencias de Ingredientes</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Ingrediente</th>
+                    <th>Categoría</th>
+                    <th>Existencia actual</th>
+                    <th>Stock mínimo</th>
+                    <th>Disponibilidad</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php if (empty($ingredientes)): ?>
+                <tr><td colspan="5" class="text-center text-muted py-3">No hay ingredientes activos en el inventario.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($ingredientes as $ing):
+                $existencia = (float)$ing['existencia_actual'];
+                $esBaja = $existencia <= (float)$ing['tope_minimo'];
+            ?>
+                <tr>
+                    <td class="fw-semibold"><?= e($ing['nombre']) ?></td>
+                    <td><?= e($ing['categoria']) ?></td>
+                    <td><?= number_format($existencia, 3) ?> <?= e($ing['unidad_medida']) ?></td>
+                    <td><?= number_format((float)$ing['tope_minimo'], 3) ?> <?= e($ing['unidad_medida']) ?></td>
+                    <td>
+                        <?php if ($existencia <= 0): ?>
+                            <span class="badge bg-danger">Sin existencia</span>
+                        <?php elseif ($esBaja): ?>
+                            <span class="badge bg-warning text-dark">Existencia baja</span>
+                        <?php else: ?>
+                            <span class="badge bg-success">Disponible</span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
 
 <!-- Sección 1: Propuestas del Chef pendientes de autorización (RN-05) -->
 <div class="card shadow-sm mb-4">

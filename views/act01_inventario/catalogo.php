@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->beginTransaction();
                     $stmt = $pdo->prepare(
                         "INSERT INTO ingredientes (nombre, categoria, unidad_medida, existencia_actual, tope_minimo, costo_unitario, activo, baja_existencia)
-                         VALUES (:nombre, :cat, :um, :ex, :tope, :costo, 1, :baja)"
+                        VALUES (:nombre, :cat, :um, :ex, :tope, :costo, 1, :baja)"
                     );
                     $stmt->execute([
                         ':nombre' => $nombre, ':cat' => $categoria, ':um' => $unidad,
